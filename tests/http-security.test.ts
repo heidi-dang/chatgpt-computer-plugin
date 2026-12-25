@@ -139,3 +139,11 @@ test("live Workbench preflight admits viewer arbitration headers and caches the 
 test("permits a localhost public origin only outside production", () => {
   assert.equal(resolvePublicOrigin({}, "127.0.0.1", 8787), "http://127.0.0.1:8787");
 });
+
+ test("private tunnel requires loopback, independent credentials and no edge OAuth", () => {
+ const env = { NODE_ENV: "production", CPTR_TRANSPORT: "openai-tunnel", MCP_ACCESS_TOKEN: "a".repeat(64), CPTR_LIVE_TICKET_SECRET: "b".repeat(64) };
+ assert.equal(resolvePublicOrigin(env, "127.0.0.1", 8787), "http://127.0.0.1:8787");
+ for (const host of ["0.0.0.0", "::", "localhost"]) assert.throws(() => resolvePublicOrigin(env, host, 8787));
+ for (const port of [0, 65536, NaN, 1.5]) assert.throws(() => resolvePublicOrigin(env, "127.0.0.1", port));
+ for (const override of [{ MCP_ACCESS_TOKEN: "" }, { CPTR_LIVE_TICKET_SECRET: "" }, { CPTR_LIVE_TICKET_SECRET: env.MCP_ACCESS_TOKEN }, { MCP_NATIVE_OAUTH_SECRET: "secret" }, { CLOUDFLARE_ACCESS_AUDIENCE: "aud" }, { PUBLIC_ORIGIN: "https://example.test" }]) assert.throws(() => resolvePublicOrigin({...env,...override}, "127.0.0.1", 8787));
+ });
