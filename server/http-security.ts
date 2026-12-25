@@ -61,9 +61,10 @@ export function resolvePublicOrigin(env: Environment, host: string, port: number
     if (!env.MCP_ACCESS_TOKEN || env.MCP_ACCESS_TOKEN.length < 32) {
       throw new Error("Private tunnel requires a strong application bearer");
     }
-    if (env.PUBLIC_ORIGIN || env.CLOUDFLARE_ACCESS_ISSUER || env.MCP_OAUTH_RESOURCE) {
+    if (env.PUBLIC_ORIGIN || Object.keys(env).some((key) => /^(CLOUDFLARE_ACCESS_|MCP_OAUTH_|MCP_NATIVE_OAUTH_)/.test(key) && Boolean(env[key]?.trim()))) {
       throw new Error("Private tunnel cannot be combined with public origin or edge OAuth configuration");
     }
+    if (!env.CPTR_LIVE_TICKET_SECRET || env.CPTR_LIVE_TICKET_SECRET.length < 32 || env.CPTR_LIVE_TICKET_SECRET === env.MCP_ACCESS_TOKEN) throw new Error("Private tunnel requires a separate live ticket secret");
     return normalizedHttpOrigin(`http://127.0.0.1:${port}`, "private tunnel origin");
   }
   const configured = env.PUBLIC_ORIGIN?.trim();
