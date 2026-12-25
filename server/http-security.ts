@@ -55,6 +55,17 @@ export function requestLogTarget(requestUrl: string | undefined): string {
 }
 
 export function resolvePublicOrigin(env: Environment, host: string, port: number): string {
+  if (env.CPTR_TRANSPORT === "openai-tunnel") {
+    if (host !== "127.0.0.1") throw new Error("Private tunnel requires IPv4 loopback binding");
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid private tunnel port");
+    if (!env.MCP_ACCESS_TOKEN || env.MCP_ACCESS_TOKEN.length < 32) {
+      throw new Error("Private tunnel requires a strong application bearer");
+    }
+    if (env.PUBLIC_ORIGIN || env.CLOUDFLARE_ACCESS_ISSUER || env.MCP_OAUTH_RESOURCE) {
+      throw new Error("Private tunnel cannot be combined with public origin or edge OAuth configuration");
+    }
+    return normalizedHttpOrigin(`http://127.0.0.1:${port}`, "private tunnel origin");
+  }
   const configured = env.PUBLIC_ORIGIN?.trim();
   if (configured) {
     const origin = normalizedHttpOrigin(configured, "PUBLIC_ORIGIN");
