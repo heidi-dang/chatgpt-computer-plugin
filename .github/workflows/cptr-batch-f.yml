@@ -3,38 +3,35 @@ on:
   push:
     branches: [feat/cptr-batch-f-security]
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: .
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - name: Resolve patched dependencies
+      - name: Retrieve exact qualified artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node --version
-          npm --version
-          npm pkg set overrides.cross-spawn=7.1.1
-          npm install --package-lock-only --ignore-scripts
-          npm audit fix --package-lock-only --ignore-scripts || { rc=$?; echo "Audit remediation exit $rc; final audit remains mandatory"; [[ "$rc" == 1 ]]; }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: batch-f-lockfiles
-          path: |
-            ./package.json
-            ./package-lock.json
-          if-no-files-found: error
-      - name: Clean installation
-        id: install
-        run: npm ci
-      - name: Audit
-        run: npm audit --audit-level=high
-      - name: Application checks
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run typecheck && npm test && npm run build
+          test "$GITHUB_REF" = refs/heads/feat/cptr-batch-f-security
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17885587902/zip > "$RUNNER_TEMP/qualified.zip"
+          echo "ea1e3a375e510962b36dfcda91f6b35b64d0f7d93d24aa8740eff1887ba614fc  $RUNNER_TEMP/qualified.zip" | sha256sum -c -
+          python3 -c 'import zipfile,os,pathlib; z=zipfile.ZipFile(os.environ["RUNNER_TEMP"]+"/qualified.zip"); assert sorted(z.namelist())==["package-lock.json","package.json"]; [pathlib.Path(n).write_bytes(z.read(n)) for n in z.namelist()]'
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck && npm test && npm run build
+      - name: Commit qualified dependency files
+        run: |
+          test "$GITHUB_REF" = refs/heads/feat/cptr-batch-f-security
+          test "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- package.json package-lock.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'fix: persist qualified Batch F dependencies'
+          git push origin HEAD:"$GITHUB_REF"
