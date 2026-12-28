@@ -58,13 +58,15 @@ export function resolvePublicOrigin(env: Environment, host: string, port: number
   if (env.CPTR_TRANSPORT === "openai-tunnel") {
     if (host !== "127.0.0.1") throw new Error("Private tunnel requires IPv4 loopback binding");
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid private tunnel port");
-    if (!env.MCP_ACCESS_TOKEN || env.MCP_ACCESS_TOKEN.length < 32) {
+    const bearer = env.MCP_ACCESS_TOKEN?.trim();
+    const liveTicket = env.CPTR_LIVE_TICKET_SECRET?.trim();
+    if (!bearer || bearer.length < 32) {
       throw new Error("Private tunnel requires a strong application bearer");
     }
     if (env.PUBLIC_ORIGIN || Object.keys(env).some((key) => /^(CLOUDFLARE_ACCESS_|MCP_OAUTH_|MCP_NATIVE_OAUTH_)/.test(key) && Boolean(env[key]?.trim()))) {
       throw new Error("Private tunnel cannot be combined with public origin or edge OAuth configuration");
     }
-    if (!env.CPTR_LIVE_TICKET_SECRET || env.CPTR_LIVE_TICKET_SECRET.length < 32 || env.CPTR_LIVE_TICKET_SECRET === env.MCP_ACCESS_TOKEN) throw new Error("Private tunnel requires a separate live ticket secret");
+    if (!liveTicket || liveTicket.length < 32 || liveTicket === bearer) throw new Error("Private tunnel requires a separate live ticket secret");
     return normalizedHttpOrigin(`http://127.0.0.1:${port}`, "private tunnel origin");
   }
   const configured = env.PUBLIC_ORIGIN?.trim();

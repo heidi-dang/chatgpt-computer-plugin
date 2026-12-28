@@ -145,5 +145,5 @@ test("permits a localhost public origin only outside production", () => {
  assert.equal(resolvePublicOrigin(env, "127.0.0.1", 8787), "http://127.0.0.1:8787");
  for (const host of ["0.0.0.0", "::", "localhost"]) assert.throws(() => resolvePublicOrigin(env, host, 8787));
  for (const port of [0, 65536, NaN, 1.5]) assert.throws(() => resolvePublicOrigin(env, "127.0.0.1", port));
- for (const override of [{ MCP_ACCESS_TOKEN: "" }, { CPTR_LIVE_TICKET_SECRET: "" }, { CPTR_LIVE_TICKET_SECRET: env.MCP_ACCESS_TOKEN }, { MCP_NATIVE_OAUTH_SECRET: "secret" }, { CLOUDFLARE_ACCESS_AUDIENCE: "aud" }, { PUBLIC_ORIGIN: "https://example.test" }]) assert.throws(() => resolvePublicOrigin({...env,...override}, "127.0.0.1", 8787));
+ for (const override of [{ MCP_ACCESS_TOKEN: "" }, { CPTR_LIVE_TICKET_SECRET: "" }, { CPTR_LIVE_TICKET_SECRET: env.MCP_ACCESS_TOKEN }, { CPTR_LIVE_TICKET_SECRET: " ".repeat(64) }, { CPTR_LIVE_TICKET_SECRET: "  " + env.MCP_ACCESS_TOKEN + "  " }, { MCP_ACCESS_TOKEN: " ".repeat(64) }, { MCP_NATIVE_OAUTH_SECRET: "secret" }, { CLOUDFLARE_ACCESS_AUDIENCE: "aud" }, { PUBLIC_ORIGIN: "https://example.test" }]) assert.throws(() => resolvePublicOrigin({...env,...override}, "127.0.0.1", 8787));
  });
