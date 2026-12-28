@@ -2316,7 +2316,7 @@ export function createMcpServer(
     {
       title: "FDX Intelligence CLI",
       description:
-        "Preferred first repository-intelligence entry point for Direct Coding. Choose the FDX action that best fits the task: capabilities/status, token-optimized read, search/grep, batch, outline/tree/listing, dependency impact, why explanations, evidence/semantic/build intelligence, symbol-aware diff, index status, or verification planning. This is structured read-only intelligence, not a raw shell and not agent delegation. If status is unavailable/degraded or fallback_recommended=true, continue with normal CPTR Direct Coding tools. Use exact cptr_code_read_file output and SHA-256 before editing.",
+        "Preferred first repository-intelligence entry point for Direct Coding. Choose the FDX action that best fits the task: capabilities/status, token-optimized read, search/grep, batch, outline/tree/listing, dependency impact, why explanations, evidence/semantic/build intelligence, symbol-aware diff, index status, or verification planning. This is structured read-only intelligence, not a raw shell and not agent delegation. For impact results, check pagination.has_more and fetch all pages using next_offset and snapshot_sha256 before refactoring. Compact mode lists dependency paths without redundant metadata. If status is unavailable/degraded or fallback_recommended=true, corroborate with normal CPTR Direct Coding tools. Use exact cptr_code_read_file output and SHA-256 before editing.",
       inputSchema: fdxIntelligenceSchema,
       outputSchema: z.object({
               workspace_id: z.string(),
@@ -2332,6 +2332,15 @@ export function createMcpServer(
               reason: z.string().optional(),
               retriable: z.boolean().optional(),
               fallback_tools: z.array(z.string()).optional(),
+              pagination: z.object({
+                offset: z.number().int().positive(),
+                limit: z.number().int().positive(),
+                returned: z.number().int().nonnegative(),
+                total: z.number().int().nonnegative(),
+                has_more: z.boolean(),
+                next_offset: z.number().int().positive().nullable(),
+                snapshot_sha256: z.string().regex(/^[a-f0-9]{64}$/),
+              }).optional(),
               data: z.unknown().optional(),
             }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
